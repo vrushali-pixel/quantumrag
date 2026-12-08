@@ -62,3 +62,9 @@ Format:
 **Why:** faster progress on parts that aren't the learning goal, without losing the ability to explain and rebuild the core; one writer per file avoids merge conflicts.
 **Considered:** Vrushali types everything (slowest); Claude Code writes everything (fastest, but code she couldn't defend in interviews).
 **Revisit if:** learning slips (can't answer interview questions) → tighten; or boilerplate still slows her down → loosen.
+
+### 2026-12-08 · S2 · Developer tooling dependencies
+**Decision:** uv (MIT / Apache-2.0) for Python + packages + lock file; ruff (MIT) for lint + format; mypy (MIT) for strict type checking; pytest (MIT) for tests. All dev-only.
+**Why:** all open source (D1); uv gives one tool for Python version, virtualenv and a cross-platform lock file that CI installs exactly (`uv sync --locked`); ruff replaces flake8 + isort + pydocstyle + black in one fast tool; mypy strict catches type bugs early.
+**Considered:** pip + venv + pip-tools (more tools, slower); Poetry (heavier, slower resolver); pyright (fine alternative to mypy; mypy chosen as the more common default in Python backend roles).
+**Revisit if:** a tool blocks Python 3.12 support or CI time becomes a problem.
