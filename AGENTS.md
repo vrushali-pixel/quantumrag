@@ -35,14 +35,14 @@ All work happens inside **WSL2 Ubuntu**. *Why: CUDA-Q needs Linux and prod is Li
    sudo apt update && sudo apt install -y git make curl
    curl -LsSf https://astral.sh/uv/install.sh | sh     # Python + package manager
    git config --global user.name "Vrushali"
-   git config --global user.email "<your GitHub email>"
+   git config --global user.email "<id>+vrushali-pixel@users.noreply.github.com"   # GitHub → Settings → Emails
    mkdir -p ~/code && cd ~/code && git clone https://github.com/vrushali-pixel/quantumrag && cd quantumrag
    git checkout develop
    ```
    *Why `~/code`, not `/mnt/c`: Docker and git are many times slower on the Windows drive.*
 6. Ollama stays on **Windows** (already installed). Docker reaches it at `http://host.docker.internal:11434`.
 
-Checks: `git config user.email` and `gh auth status` (if you install GitHub CLI) both show your account.
+Checks: `git config user.email` shows the noreply address; `gh auth status` (if you install GitHub CLI) shows your account. *Why noreply: the repo is public and commit emails can't be removed later.*
 
 ## 4. Git
 | Rule | Why |

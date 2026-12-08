@@ -12,7 +12,7 @@
 
 ## R0 · Foundation
 
-### S1 · Dev machine ready *(R0)* — ✎
+### S1 · Dev machine ready *(R0)* — 🔒 2026-12-08
 **Pre-checks:** CPU virtualization enabled in BIOS/UEFI (Task Manager → Performance → CPU → "Virtualization: Enabled"). WSL2 can't start without it.
 **Goal:** the laptop runs Linux tools, Docker and the editor exactly as AGENTS.md §3 describes, so every later story works the same way here and on a server.
 **Rules:**
@@ -21,7 +21,7 @@
 - The `docker` command works inside Ubuntu (Docker Desktop's WSL2 engine with Ubuntu integration on).
 - Ollama on Windows is reachable **from a container** (that's how the app will call it).
 - Ollama is **not** reachable from other devices on the network.
-- Git commits carry Vrushali's name and the email decided at G1 (see finding F4).
+- Git commits carry Vrushali's name and her **GitHub noreply email** (`<id>+vrushali-pixel@users.noreply.github.com`); her personal email never appears in the public history.
 **Context:** D4. Laptop: 16 GB, no NVIDIA GPU, Ollama already installed.
 **Build:** steps in AGENTS.md §3. No code.
 **Acceptance criteria:**
@@ -31,7 +31,7 @@
 4. `docker run --rm curlimages/curl -s http://host.docker.internal:11434/api/tags` returns JSON.
 5. Windows Firewall has no inbound rule allowing Ollama on **Public** networks (Windows Security → Firewall → Allow an app; Ollama unticked for Public).
 6. In the repo: `pwd` shows `/home/<you>/code/quantumrag` and `git branch --show-current` prints `develop`.
-7. `git config user.name` and `git config user.email` show the agreed values.
+7. `git config user.name` shows `Vrushali`; `git config user.email` ends in `@users.noreply.github.com`; GitHub → Settings → Emails has "Keep my email addresses private" and "Block command line pushes that expose my email" on.
 **Test checklist:**
 - [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 — paste outputs in chat (S1 has no code, so no PR)
 **Learn:**
@@ -48,9 +48,11 @@
 | F1 | Rule said Ollama reachable "from WSL and a container", but only the container was tested — and the app only needs the container | fix in story | ✅ rule narrowed |
 | F2 | AC used `git log` to show the branch; wrong command | fix in story | ✅ `git branch --show-current` |
 | F3 | The `OLLAMA_HOST=0.0.0.0` workaround exposes Ollama to the local network (e.g. café Wi-Fi) | fix in story | ✅ new rule + AC 5 |
-| F4 | Public repo: commits expose the author email forever. Use GitHub's private noreply email? | question for Vrushali | open |
+| F4 | Public repo: commits expose the author email forever. Use GitHub's private noreply email? | question for Vrushali | ✅ answered: noreply (rule + AC 7) |
 | F5 | WSL2 needs BIOS virtualization; failing here blocks everything | fix in story | ✅ pre-check added |
 | — | Checks 5 (who/when), 7 (data), 8 (UI): nothing beyond F4 | — | — |
+
+**Locked 2026-12-08 by Vrushali** — all findings closed.
 
 ---
 
