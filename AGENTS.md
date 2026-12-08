@@ -5,10 +5,11 @@ Owner and sole approver of every gate: **Vrushali**. Every rule here carries its
 ## 1. Roles
 | Who | Does | Why |
 |---|---|---|
-| Vrushali | Writes the code, runs it, approves every gate | The goal is to be able to build and explain every part without help |
-| Claude (chat and terminal) | Explains, reviews every PR diff before G3, writes planning files, points to reading | A second pair of eyes, since there is no other reviewer |
+| Vrushali | Writes the code a story's **Learn** block covers, runs and reviews everything, approves every gate | The goal is to be able to build and explain every part without help |
+| Claude Code (terminal, on the story branch) | Pair programmer: writes boilerplate/setup when asked (config, Makefile, CI, Docker, scaffolding) and explains every line; reviews and hints on Learn code; runs `make check` | Speed on the parts that aren't the learning goal |
+| Claude (chat project) | Planning, G1 checks, decisions, reviewing every PR diff before G3; edits only `docs/` on `develop` | Second pair of eyes; one writer per file avoids conflicts |
 
-Claude writes application code only when Vrushali asks for it in that session — and then explains every line. *Why: code you didn't write is code you can't defend in an interview.*
+**The line between them:** anything the current story's Learn block covers — the concepts an interviewer will ask about — Vrushali writes first; Claude may review, question and hint, not write it. Boilerplate and setup Claude may write on request, explained line by line, reviewed before commit. *Why: speed where it doesn't cost learning; you can only defend code whose core you wrote yourself.* (DECISIONS 2026-12-08, "Claude Code as pair programmer".)
 
 ## 2. Read order (every session)
 1. `CLAUDE.md` → this file → `CONTEXT.md` → `docs/RELEASE_BOARD.md`

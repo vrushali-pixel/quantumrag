@@ -56,3 +56,9 @@ Format:
 **Why:** the audit found 3 bugs (cache stores failures; cache ignores new papers; silent chunk truncation) and missing reliability (stuck jobs, no migrations). Rebuilding is also how the components are learned.
 **Considered:** importing it and fixing in place — faster, but you'd inherit code you didn't write.
 **Revisit if:** —
+
+### 2026-12-08 · Process · Claude Code as pair programmer
+**Decision:** Vrushali uses Claude Code in her terminal alongside the chat. Claude Code may write boilerplate/setup (config, Makefile, CI, Docker, scaffolding) on request, explaining every line; Vrushali writes first the code each story's Learn block covers; she answers interview questions herself. The chat edits only `docs/` on `develop`; Claude Code works only on the story branch.
+**Why:** faster progress on parts that aren't the learning goal, without losing the ability to explain and rebuild the core; one writer per file avoids merge conflicts.
+**Considered:** Vrushali types everything (slowest); Claude Code writes everything (fastest, but code she couldn't defend in interviews).
+**Revisit if:** learning slips (can't answer interview questions) → tighten; or boilerplate still slows her down → loosen.
