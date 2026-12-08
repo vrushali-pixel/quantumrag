@@ -1,0 +1,239 @@
+# STORIES
+
+## Conventions
+- Template: **Pre-checks · Goal · Rules · Context · Build · Acceptance criteria · Test checklist · Notes**, plus a **Learn** block in this repo.
+- **Rules come before Build.** Every rule has at least one acceptance criterion; every criterion has a test step.
+- A story locks (🔒) only when Vrushali says so, after Claude runs the **G1 check** and every finding is closed. Never batched.
+- **Learn block:** *Concepts* (look each up in `GLOSSARY.md`), *Read first* (≤ 3 things, official docs preferred), *Interview question* (answer it in your own words in the PR description — part of the completion gate).
+- Build lists *what* to create, not the code. Vrushali writes the code.
+- Locked decisions (`RELEASE_BOARD.md`) bind every story and aren't repeated here.
+
+---
+
+## R0 · Foundation
+
+### S1 · Dev machine ready *(R0)* — ✎
+**Pre-checks:** none.
+**Goal:** the laptop runs Linux tools, Docker and the editor exactly as AGENTS.md §3 describes, so every later story works the same way here and on a server.
+**Rules:**
+- All project commands run inside WSL2 Ubuntu; the repo lives under `~/code`, never under `/mnt/c`.
+- WSL2 uses at most ~8 GB RAM, leaving room for Windows and Ollama.
+- Docker runs Linux containers through the WSL2 engine.
+- Ollama on Windows is reachable from inside WSL and from a container.
+- Git commits carry Vrushali's name and GitHub email.
+**Context:** D4. Laptop: 16 GB, no NVIDIA GPU, Ollama already installed.
+**Build:** steps in AGENTS.md §3. No code.
+**Acceptance criteria:**
+1. `wsl -l -v` shows Ubuntu, VERSION 2.
+2. In Ubuntu, `free -g` shows total ≈ 8 GB.
+3. `docker run --rm hello-world` succeeds inside Ubuntu.
+4. `curl http://host.docker.internal:11434/api/tags` from a container returns JSON (Ollama reachable).
+5. `pwd` in the repo shows `/home/<you>/code/quantumrag`; `git log` shows `develop` checked out.
+6. `git config user.email` = your GitHub email.
+**Test checklist:**
+- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 — paste outputs in the S1 PR (or chat)
+**Learn:**
+- *Concepts:* WSL2, virtual machine vs container, Docker image vs container, host networking (`host.docker.internal`)
+- *Read first:* Microsoft "Install WSL"; Docker Desktop "WSL 2 backend"; Docker "Get started — what is a container"
+- *Interview question:* "What is the difference between a virtual machine and a container, and why does Docker on Windows need WSL2?"
+**Notes:** if `curl` to Ollama fails, Ollama may be listening only on `127.0.0.1` — set `OLLAMA_HOST=0.0.0.0` on Windows and restart it.
+
+---
+
+### S2 · Repo skeleton + quality tooling + CI *(R0)* — ✎
+**Pre-checks:** S1 ✅.
+**Goal:** an empty but correctly shaped Python project where `make check` (lint + types + tests) runs locally and in GitHub Actions on every PR.
+**Rules:**
+- One command, `make check`, runs ruff (lint + format check), mypy, and pytest; it exits non-zero on any failure.
+- CI runs the same `make check` on every push and PR to `develop` and `main`.
+- Python version and every dependency are pinned in one place (`pyproject.toml` + `uv.lock`).
+- Every module starts with a docstring: what it does, the concept behind it, the story that built it.
+- `.env` and secrets are git-ignored; `.env.example` documents every setting with no real values.
+**Context:** D3. The draft prototype is a reference only (CONTEXT.md).
+**Build:** create this tree yourself (this *is* the exercise):
+```
+quantumrag/
+├── pyproject.toml        # project metadata, deps, ruff/mypy/pytest config
+├── uv.lock
+├── Makefile              # up, down, check, test, lint, fmt, migrate, logs
+├── .env.example
+├── .gitignore
+├── .github/workflows/ci.yml
+├── app/                  # the service
+│   ├── __init__.py
+│   ├── main.py           # FastAPI app factory (S3)
+│   ├── core/             # config, logging, request IDs
+│   ├── api/              # HTTP routes only — no business logic
+│   ├── db/               # models, session, migrations live in /migrations
+│   ├── jobs/             # Celery app + tasks
+│   ├── models/           # model interfaces: LLM, embedder, reranker (S6)
+│   ├── ingest/           # R1
+│   └── retrieval/        # R1
+├── migrations/           # Alembic (S4)
+├── tests/
+│   ├── unit/
+│   └── integration/
+├── eval/                 # R1
+└── gpu/  bench/          # R3 (D5)
+```
+Each folder you create now gets an `__init__.py` with a one-paragraph docstring saying what will live there and why it's separate. Add one trivial test so pytest has something to run.
+**Acceptance criteria:**
+1. `make check` passes on a clean clone.
+2. Introducing an unused import makes `make check` fail (lint works); a wrong type hint makes it fail (mypy works).
+3. A PR to `develop` shows the CI job; it goes red on a failing test and green when fixed.
+4. `git status` after creating `.env` shows it as ignored.
+5. Every `app/` package has a docstring.
+**Test checklist:** [ ] 1 · [ ] 2 (both failures shown, then reverted) · [ ] 3 (screenshot of red then green) · [ ] 4 · [ ] 5
+**Learn:**
+- *Concepts:* package vs module, dependency pinning and lock files, linting vs type checking vs testing, CI
+- *Read first:* uv docs "Working on projects"; Ruff "Configuring Ruff"; GitHub Actions "Building and testing Python"
+- *Interview question:* "Why separate the API layer from business logic, and what does CI protect you from that local testing doesn't?"
+**Notes:** keep folders empty except docstrings — later stories fill them.
+
+---
+
+### S3 · Compose stack: api, worker, postgres+pgvector, valkey *(R0)* — ✎
+**Pre-checks:** S2 ✅. D9 (DESIGN.md API conventions) proposed — lock with this story.
+**Goal:** `make up` starts four containers; `GET /health` reports each dependency's status honestly.
+**Rules:**
+- `make up` starts api, worker, postgres (with pgvector) and valkey; `make down` stops them; data survives a restart (named volumes).
+- `/health` checks the database and valkey for real (a query and a ping), not just "process is alive"; it returns 200 only if both are reachable, and 503 with which one failed otherwise.
+- The stack starts with **no API keys** set (D1).
+- Every request gets a request ID, returned in a header and included in every log line for that request.
+- Errors follow DESIGN.md's error format.
+- The API waits for the database to be healthy before accepting traffic.
+**Context:** D3, D1. Ollama runs on Windows, not in compose (D4).
+**Build:** `Dockerfile` (multi-stage, non-root user), `docker-compose.yml`, `app/main.py` (app factory + lifespan), `app/core/config.py` (pydantic-settings), `app/core/logging.py` (JSON logs + request ID middleware), `app/api/health.py`.
+**Acceptance criteria:**
+1. `make up` → 4 containers healthy within 60 s.
+2. `curl -i localhost:8000/health` → 200, body lists `db: ok`, `valkey: ok`, plus an `X-Request-ID` header.
+3. `docker compose stop postgres` → `/health` returns 503 naming `db`; starting it again → 200.
+4. With `.env` containing no keys at all, the stack starts and `/health` is 200.
+5. One request's log lines all share its request ID.
+6. `make down && make up` → data in postgres is still there (create a test table first).
+**Test checklist:** [ ] 1–6, with outputs in the PR. Integration test for `/health` with a stopped dependency.
+**Learn:**
+- *Concepts:* Docker Compose, healthchecks, named volumes, liveness vs readiness, structured logging, correlation/request IDs, app factory + lifespan
+- *Read first:* Docker "Compose file reference: healthcheck, depends_on"; FastAPI "Lifespan events"; pgvector README "Getting started"
+- *Interview question:* "What's the difference between a liveness and a readiness check, and why did you make `/health` actually query the database?"
+
+---
+
+### S4 · Schema v1 + Alembic *(R0)* — ✎
+**Pre-checks:** S3 ✅.
+**Goal:** the database schema exists only through versioned migrations, with tables ready for R1 ingest.
+**Rules:**
+- The schema is created and changed only by Alembic migrations; the app never calls `create_all`.
+- `documents`: id, filename, **content_hash (unique)**, status, error, num_chunks, created_at, updated_at, `status_changed_at`.
+- `status` is one of `pending · running · done · failed` and nothing else (database-level constraint).
+- `chunks`: id, document_id (cascade delete), page, chunk_index, content, token_count, embedding (vector, dimension from config). `(document_id, chunk_index)` is unique.
+- Deleting a document deletes its chunks; no orphan chunks can exist.
+- The vector dimension comes from config (`EMBED_DIM`) and is checked against the model in S6.
+- A `corpus_version` counter exists (for R1 cache invalidation).
+**Context:** D3, audit findings E1, R3 (dedup), Q5 (dimension). R1 outline: ingest, cache.
+**Build:** `alembic init`, `migrations/env.py` wired to settings, `app/db/models.py`, `app/db/session.py`, first migration (`CREATE EXTENSION vector` + tables + constraints + HNSW index on `embedding` with cosine ops), `make migrate`.
+**Acceptance criteria:**
+1. On an empty database, `make migrate` creates all tables; `alembic current` shows head.
+2. Inserting a second document with the same `content_hash` fails.
+3. Setting `status = 'weird'` fails.
+4. Deleting a document removes its chunks.
+5. `alembic downgrade -1` then `upgrade head` works on an empty database (dev only).
+6. The HNSW index exists (`\d chunks` shows it).
+**Test checklist:** [ ] 1–6 as integration tests against the compose database.
+**Learn:**
+- *Concepts:* migrations, constraints (unique, check, foreign key + cascade), idempotency, vector column, HNSW index, cosine distance
+- *Read first:* Alembic "Tutorial"; PostgreSQL "Constraints"; pgvector README "HNSW"
+- *Interview question:* "Why enforce `status` and uniqueness in the database rather than only in Python? What breaks if you don't?"
+**Notes:** schema change → AGENTS.md §7 before merge.
+
+---
+
+### S5 · Job lifecycle + recovery *(R0)* — ✎
+**Pre-checks:** S4 ✅.
+**Goal:** a document's background job can never get stuck: every job ends `done` or `failed`, even if a worker crashes or the queue was down.
+**Rules:**
+- A document moves only `pending → running → done | failed`, and `failed → pending` on retry; no other transitions.
+- Creating a document and scheduling its job can't half-happen: if the queue is down, the document is still picked up later (outbox or sweeper).
+- A job stuck in `running` longer than its time limit is returned to `pending` (up to N attempts) and then `failed` with a reason.
+- Retries happen only for temporary errors; bad input fails at once with a readable error.
+- Running the same job twice gives the same result as once (idempotent).
+- Separate Celery queues exist for `ingest` and (later) `quantum`.
+**Context:** audit R1, R2. R2 outline needs a `quantum` queue. The ingest task body is a placeholder until R1 (e.g. sleeps, then marks `done`).
+**Build:** `app/jobs/celery_app.py` (queues, acks_late, time limits), `app/jobs/tasks.py` (placeholder ingest), `app/jobs/state.py` (allowed transitions as a single function), a periodic sweeper (Celery beat), `POST /documents/fake` dev-only endpoint to create a test job.
+**Acceptance criteria:**
+1. Creating a fake document → it reaches `done`.
+2. Kill the worker mid-job (`docker compose kill worker`), restart → the job finishes or is re-queued; nothing stays `running` past the limit.
+3. Stop valkey, create a document, start valkey → the document is processed.
+4. A task raising a "bad input" error → `failed` immediately with the message; a "temporary" error → retried, then `failed` after N attempts.
+5. An invalid transition (e.g. `done → running`) raises an error in code and is covered by a unit test.
+6. Running the same task twice → one result, no duplicates.
+**Test checklist:** [ ] 1–6; unit tests for the transition function; integration tests for 2–4.
+**Learn:**
+- *Concepts:* state machine, at-least-once delivery, idempotency, ack late, visibility timeout, outbox pattern, sweeper/reaper, exponential backoff
+- *Read first:* Celery "Tasks: retrying" and "acks_late"; microservices.io "Transactional outbox"
+- *Interview question:* "Your worker dies halfway through a job. Walk me through exactly what happens in your system and why nothing is lost or done twice."
+
+---
+
+### S6 · Model runtime wiring (D7 defaults, no API keys) *(R0)* — ✎
+**Pre-checks:** S3 ✅ (S4 for the dimension check).
+**Goal:** the LLM, embedder and reranker are reachable through one interface each, using the D7 defaults on the laptop, and `/health` reports them.
+**Rules:**
+- Each model slot (LLM, embedder, reranker) is an interface; the default implementation runs locally with no API key.
+- Optional hosted LLM backends (NIM, Groq) are used only if their key is set, and never required (D1).
+- The embedder's output dimension must equal `EMBED_DIM`; if not, the app refuses to start with a clear message.
+- The embedder reports its max input tokens; nothing longer is ever sent to it (audit B3).
+- Model names and versions are exposed at `/health` (they'll be stamped on every eval result in R1).
+- An LLM call has a timeout; a timeout or 4xx is not retried, 429/5xx are retried with backoff (audit R4).
+**Context:** D7, D1, D4 (Ollama on Windows via `host.docker.internal`). Verify the exact Ollama tag and model-card licence on install day; if the default isn't available, the first challenger becomes default (DECISIONS entry).
+**Build:** `app/models/base.py` (interfaces), `app/models/ollama_llm.py`, `app/models/st_embedder.py`, `app/models/reranker.py`, optional `app/models/openai_compat.py` (NIM/Groq), `/health` extension, `make models` (pull + smoke test).
+**Acceptance criteria:**
+1. With no keys set, `/health` shows llm, embedder, reranker `ok` with names + versions.
+2. Setting `EMBED_DIM` wrong → app refuses to start with a message naming both numbers.
+3. Embedding a text longer than the model limit → handled (truncated with a warning or rejected), never silently cut.
+4. Stopping Ollama → `/health` reports `llm: down`, other checks unaffected.
+5. A mocked 401 from a hosted backend → no retry; a mocked 503 → retried with backoff.
+**Test checklist:** [ ] 1–5; unit tests with fake providers; one integration smoke test per model.
+**Learn:**
+- *Concepts:* interface/abstract base class, dependency injection, embeddings and dimensions, tokens and context limits, quantization (Q4), timeout vs retry policy
+- *Read first:* Ollama "API"; sentence-transformers "Quickstart"; the model cards of the 3 D7 defaults
+- *Interview question:* "How would you swap the LLM for a hosted one tomorrow without touching business logic — and how do you know the new one is better?"
+
+---
+
+### S7 · API keys + rate limiting *(R0)* — ✎
+**Pre-checks:** S3 ✅.
+**Goal:** every non-health endpoint requires an API key, and each key is rate-limited fairly across restarts and replicas.
+**Rules:**
+- Every endpoint except `/health` and `/docs` requires a valid `X-API-Key`; missing or wrong → 401 in DESIGN.md format.
+- Keys are stored hashed, never logged in full.
+- Each key has a token bucket in Valkey, updated atomically; over the limit → 429 with `Retry-After`.
+- The bucket uses Valkey's clock, not the API server's (audit R6).
+- If Valkey is down, protected endpoints fail closed (503), and `/health` says why.
+**Context:** audit R6. The draft's token-bucket algorithm is sound — rebuild it yourself, then fix the clock.
+**Build:** `app/core/auth.py`, `app/core/rate_limit.py` (Lua script), dev key creation via `make key`.
+**Acceptance criteria:**
+1. No key → 401; wrong key → 401; right key → 200.
+2. Burst over capacity → 429 with `Retry-After`; after waiting → allowed again.
+3. Two API replicas share the same limit for one key.
+4. Logs never contain a full key (grep test).
+5. Valkey stopped → protected endpoint returns 503.
+**Test checklist:** [ ] 1–5; unit test of the bucket maths with a fake clock; integration test for 2 and 5.
+**Learn:**
+- *Concepts:* authentication vs authorization, hashing secrets, token bucket vs sliding window, atomicity (Lua in Valkey), fail open vs fail closed
+- *Read first:* Valkey "Scripting with Lua"; OWASP "API Security Top 10 — API4 Unrestricted Resource Consumption"
+- *Interview question:* "Why must the rate-limit update be atomic, and why use the database's clock instead of the server's?"
+
+---
+
+## R1 · RAG — titles (detailed after R0, against the rules outline in RELEASE_BOARD)
+Corpus collection · PDF ingest + parser comparison · Token-based chunking · Hybrid search · Reranking · Answer with citations · Guardrails · Corpus-versioned cache · Deadline + failover · Eval set + CI gate · Model eval (D7) · Demo page + walkthrough · `v1` release
+
+## R2 · Agent — titles
+Agent loop + tool registry · MCP server · CUDA-Q basics on CPU · "Run it" sandbox · Statevector vs tensor-network experiment · Agent eval · `v2` release
+
+## R3 · GPU stack — titles
+`gpu/` environment (D5) · TensorRT embeddings · cuVS · TensorRT-LLM tokens/s · CPU vs GPU CUDA-Q · `v3` release
+
+## R4 · QEC + CUDA — titles
+Surface-code memory experiment · CUDA similarity + top-k kernel · Nsight profiling · Blog + demo video · `v4` release
