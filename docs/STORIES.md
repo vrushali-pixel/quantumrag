@@ -13,30 +13,44 @@
 ## R0 · Foundation
 
 ### S1 · Dev machine ready *(R0)* — ✎
-**Pre-checks:** none.
+**Pre-checks:** CPU virtualization enabled in BIOS/UEFI (Task Manager → Performance → CPU → "Virtualization: Enabled"). WSL2 can't start without it.
 **Goal:** the laptop runs Linux tools, Docker and the editor exactly as AGENTS.md §3 describes, so every later story works the same way here and on a server.
 **Rules:**
 - All project commands run inside WSL2 Ubuntu; the repo lives under `~/code`, never under `/mnt/c`.
 - WSL2 uses at most ~8 GB RAM, leaving room for Windows and Ollama.
-- Docker runs Linux containers through the WSL2 engine.
-- Ollama on Windows is reachable from inside WSL and from a container.
-- Git commits carry Vrushali's name and GitHub email.
+- The `docker` command works inside Ubuntu (Docker Desktop's WSL2 engine with Ubuntu integration on).
+- Ollama on Windows is reachable **from a container** (that's how the app will call it).
+- Ollama is **not** reachable from other devices on the network.
+- Git commits carry Vrushali's name and the email decided at G1 (see finding F4).
 **Context:** D4. Laptop: 16 GB, no NVIDIA GPU, Ollama already installed.
 **Build:** steps in AGENTS.md §3. No code.
 **Acceptance criteria:**
-1. `wsl -l -v` shows Ubuntu, VERSION 2.
+1. `wsl -l -v` (PowerShell) shows Ubuntu, VERSION 2.
 2. In Ubuntu, `free -g` shows total ≈ 8 GB.
 3. `docker run --rm hello-world` succeeds inside Ubuntu.
-4. `curl http://host.docker.internal:11434/api/tags` from a container returns JSON (Ollama reachable).
-5. `pwd` in the repo shows `/home/<you>/code/quantumrag`; `git log` shows `develop` checked out.
-6. `git config user.email` = your GitHub email.
+4. `docker run --rm curlimages/curl -s http://host.docker.internal:11434/api/tags` returns JSON.
+5. Windows Firewall has no inbound rule allowing Ollama on **Public** networks (Windows Security → Firewall → Allow an app; Ollama unticked for Public).
+6. In the repo: `pwd` shows `/home/<you>/code/quantumrag` and `git branch --show-current` prints `develop`.
+7. `git config user.name` and `git config user.email` show the agreed values.
 **Test checklist:**
-- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 — paste outputs in the S1 PR (or chat)
+- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 — paste outputs in chat (S1 has no code, so no PR)
 **Learn:**
 - *Concepts:* WSL2, virtual machine vs container, Docker image vs container, host networking (`host.docker.internal`)
 - *Read first:* Microsoft "Install WSL"; Docker Desktop "WSL 2 backend"; Docker "Get started — what is a container"
 - *Interview question:* "What is the difference between a virtual machine and a container, and why does Docker on Windows need WSL2?"
-**Notes:** if `curl` to Ollama fails, Ollama may be listening only on `127.0.0.1` — set `OLLAMA_HOST=0.0.0.0` on Windows and restart it.
+**Notes:**
+- If check 4 fails, Ollama may be listening only on `127.0.0.1`. Set `OLLAMA_HOST=0.0.0.0` on Windows and restart it — **but** that also opens it to your Wi-Fi network, so check 5 then matters: Windows Firewall must block it on Public networks.
+- The 8 GB WSL cap sets the R2 simulator experiment's edge: statevector at 29 qubits needs ~8 GB and will hit the cap — that boundary is part of what the experiment shows.
+
+**G1 check (2026-12-08):**
+| # | Finding | Type | Status |
+|---|---|---|---|
+| F1 | Rule said Ollama reachable "from WSL and a container", but only the container was tested — and the app only needs the container | fix in story | ✅ rule narrowed |
+| F2 | AC used `git log` to show the branch; wrong command | fix in story | ✅ `git branch --show-current` |
+| F3 | The `OLLAMA_HOST=0.0.0.0` workaround exposes Ollama to the local network (e.g. café Wi-Fi) | fix in story | ✅ new rule + AC 5 |
+| F4 | Public repo: commits expose the author email forever. Use GitHub's private noreply email? | question for Vrushali | open |
+| F5 | WSL2 needs BIOS virtualization; failing here blocks everything | fix in story | ✅ pre-check added |
+| — | Checks 5 (who/when), 7 (data), 8 (UI): nothing beyond F4 | — | — |
 
 ---
 
