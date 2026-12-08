@@ -33,7 +33,8 @@
 6. In the repo: `pwd` shows `/home/<you>/code/quantumrag` and `git branch --show-current` prints `develop`.
 7. `git config user.name` shows `Vrushali`; `git config user.email` ends in `@users.noreply.github.com`; GitHub → Settings → Emails has "Keep my email addresses private" and "Block command line pushes that expose my email" on.
 **Test checklist:**
-- [ ] 1 · [ ] 2 · [ ] 3 · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 — paste outputs in chat (S1 has no code, so no PR)
+- [x] 1 · [x] 2 · [x] 3 · [x] 4 · [x] 5 · [x] 6 · [x] 7 — verified 2026-12-08 (chat). 1: implied by Docker's Ubuntu integration (WSL2-only). 2: `free -g` total 7. 3: hello-world OK. 4: Ollama `/api/tags` returned JSON from a container. 5: Ollama firewall rule disabled, firewall on for all profiles. 6: `/home/vrushali/code/quantumrag`, `develop`. 7: `Vrushali`, `152617725+vrushali-pixel@users.noreply.github.com`; GitHub private email + push block on. Also: WSL swap set to 8 GB.
+- [ ] Interview question answered in Vrushali's own words (completion gate)
 **Learn:**
 - *Concepts:* WSL2, virtual machine vs container, Docker image vs container, host networking (`host.docker.internal`)
 - *Read first:* Microsoft "Install WSL"; Docker Desktop "WSL 2 backend"; Docker "Get started — what is a container"

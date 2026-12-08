@@ -3,7 +3,7 @@
 *Owner: Vrushali. Legend: ☐ not started · ✎ drafting · 🔒 locked (G1) · ▶ in progress · ✅ done (G4) · ⛔ blocked*
 
 ## Where we are
-**Phase:** Kickoff done (2026-12-08). **Now:** S1 🔒 — Vrushali sets up the laptop (AGENTS.md §3). S2 goes to G1 next.
+**Phase:** Kickoff done (2026-12-08). **Now:** S1 checks all pass; S1 closes when Vrushali answers its interview question. Then S2 to G1.
 
 ## Releases (D8: order fixed, pace dynamic)
 | # | Release | Guide | Status | Done when | Apply to |
@@ -42,7 +42,7 @@ Reopening any row needs a change request (a short note + Vrushali's approval). F
 Full text in [`STORIES.md`](STORIES.md).
 | Story | Title | Status |
 |---|---|---|
-| S1 | Dev machine ready | 🔒 2026-12-08 |
+| S1 | Dev machine ready | ▶ checks ✅ — awaiting interview answer |
 | S2 | Repo skeleton + quality tooling + CI | ✎ |
 | S3 | Compose stack: api, worker, postgres+pgvector, valkey | ✎ |
 | S4 | Schema v1 + Alembic | ✎ |
