@@ -12,7 +12,7 @@
 
 ## R0 · Foundation
 
-### S1 · Dev machine ready *(R0)* — 🔒 2026-12-08
+### S1 · Dev machine ready *(R0)* — ✅ 2026-12-08 (interview answer pending)
 **Pre-checks:** CPU virtualization enabled in BIOS/UEFI (Task Manager → Performance → CPU → "Virtualization: Enabled"). WSL2 can't start without it.
 **Goal:** the laptop runs Linux tools, Docker and the editor exactly as AGENTS.md §3 describes, so every later story works the same way here and on a server.
 **Rules:**
@@ -34,7 +34,7 @@
 7. `git config user.name` shows `Vrushali`; `git config user.email` ends in `@users.noreply.github.com`; GitHub → Settings → Emails has "Keep my email addresses private" and "Block command line pushes that expose my email" on.
 **Test checklist:**
 - [x] 1 · [x] 2 · [x] 3 · [x] 4 · [x] 5 · [x] 6 · [x] 7 — verified 2026-12-08 (chat). 1: implied by Docker's Ubuntu integration (WSL2-only). 2: `free -g` total 7. 3: hello-world OK. 4: Ollama `/api/tags` returned JSON from a container. 5: Ollama firewall rule disabled, firewall on for all profiles. 6: `/home/vrushali/code/quantumrag`, `develop`. 7: `Vrushali`, `152617725+vrushali-pixel@users.noreply.github.com`; GitHub private email + push block on. Also: WSL swap set to 8 GB.
-- [ ] Interview question answered in Vrushali's own words (completion gate)
+- [ ] Interview question answered in Vrushali's own words — **deferred by Vrushali 2026-12-08; due before R0 release (G5)**
 **Learn:**
 - *Concepts:* WSL2, virtual machine vs container, Docker image vs container, host networking (`host.docker.internal`)
 - *Read first:* Microsoft "Install WSL"; Docker Desktop "WSL 2 backend"; Docker "Get started — what is a container"
@@ -57,57 +57,76 @@
 
 ---
 
-### S2 · Repo skeleton + quality tooling + CI *(R0)* — ✎
-**Pre-checks:** S1 ✅.
+### S2 · Repo skeleton + quality tooling + CI *(R0)* — ✎ (G1 run, awaiting lock)
+**Pre-checks:** S1 ✅ (interview answer pending — due before R0 release).
 **Goal:** an empty but correctly shaped Python project where `make check` (lint + types + tests) runs locally and in GitHub Actions on every PR.
 **Rules:**
 - One command, `make check`, runs ruff (lint + format check), mypy, and pytest; it exits non-zero on any failure.
-- CI runs the same `make check` on every push and PR to `develop` and `main`.
-- Python version and every dependency are pinned in one place (`pyproject.toml` + `uv.lock`).
-- Every module starts with a docstring: what it does, the concept behind it, the story that built it.
-- `.env` and secrets are git-ignored; `.env.example` documents every setting with no real values.
-**Context:** D3. The draft prototype is a reference only (CONTEXT.md).
+- CI runs the same `make check` on every push and PR to `develop` and `main`, and fails if `uv.lock` is out of date.
+- **Python 3.12**, and every dependency, are pinned in one place (`pyproject.toml` + `uv.lock`).
+- Every module and package starts with a docstring (what it does, the concept behind it, the story that built it) — **enforced by ruff**, not by memory.
+- mypy runs in **strict** mode on `app/`; tests are type-checked less strictly.
+- Line endings are LF in the repo whatever editor wrote the file.
+- `.env`, secrets, uploads, model files and caches are git-ignored; `.env.example` documents every setting with no real values.
+- Tests marked `integration` are skipped by `make check` until S3 gives CI a database; `make test-integration` runs them.
+- Every new dependency gets a one-line `DECISIONS.md` entry with its licence (AGENTS.md §9).
+**Context:** D3, D1. The draft prototype is a reference only (CONTEXT.md).
 **Build:** create this tree yourself (this *is* the exercise):
 ```
 quantumrag/
-├── pyproject.toml        # project metadata, deps, ruff/mypy/pytest config
+├── pyproject.toml        # metadata, Python 3.12, deps, ruff/mypy/pytest config
 ├── uv.lock
-├── Makefile              # up, down, check, test, lint, fmt, migrate, logs
+├── Makefile              # check, lint, fmt, typecheck, test, test-integration (later stories add up/down/migrate)
 ├── .env.example
 ├── .gitignore
+├── .gitattributes        # * text=auto eol=lf
 ├── .github/workflows/ci.yml
 ├── app/                  # the service
 │   ├── __init__.py
-│   ├── main.py           # FastAPI app factory (S3)
-│   ├── core/             # config, logging, request IDs
-│   ├── api/              # HTTP routes only — no business logic
-│   ├── db/               # models, session, migrations live in /migrations
-│   ├── jobs/             # Celery app + tasks
+│   ├── core/             # config, logging, request IDs (S3)
+│   ├── api/              # HTTP routes only — no business logic (S3)
+│   ├── db/               # models + session (S4)
+│   ├── jobs/             # Celery app + tasks (S5)
 │   ├── models/           # model interfaces: LLM, embedder, reranker (S6)
 │   ├── ingest/           # R1
 │   └── retrieval/        # R1
-├── migrations/           # Alembic (S4)
-├── tests/
-│   ├── unit/
-│   └── integration/
-├── eval/                 # R1
-└── gpu/  bench/          # R3 (D5)
+└── tests/
+    ├── unit/
+    └── integration/
 ```
-Each folder you create now gets an `__init__.py` with a one-paragraph docstring saying what will live there and why it's separate. Add one trivial test so pytest has something to run.
+Each `app/` package gets an `__init__.py` whose docstring says what will live there and why it's separate. Add one trivial unit test and one `@pytest.mark.integration` placeholder test. Folders that aren't Python packages (`migrations/`, `eval/`, `gpu/`, `bench/`) are created by the stories that need them — git doesn't keep empty folders.
 **Acceptance criteria:**
-1. `make check` passes on a clean clone.
-2. Introducing an unused import makes `make check` fail (lint works); a wrong type hint makes it fail (mypy works).
+1. On a clean clone: `uv sync --locked && make check` passes.
+2. An unused import makes `make check` fail (ruff); a wrong type hint makes it fail (mypy); a package without a docstring makes it fail (ruff `D` rules). Each shown, then reverted.
 3. A PR to `develop` shows the CI job; it goes red on a failing test and green when fixed.
-4. `git status` after creating `.env` shows it as ignored.
-5. Every `app/` package has a docstring.
-**Test checklist:** [ ] 1 · [ ] 2 (both failures shown, then reverted) · [ ] 3 (screenshot of red then green) · [ ] 4 · [ ] 5
+4. Changing a dependency in `pyproject.toml` without re-locking makes CI fail.
+5. `git status` after creating `.env` shows it as ignored.
+6. `make check` reports the integration placeholder as skipped; `make test-integration` runs it.
+7. `git ls-files --eol` shows `i/lf` for every text file.
+8. `DECISIONS.md` has one line each for uv, ruff, mypy, pytest (licences: MIT/Apache-2.0).
+**Test checklist:** [ ] 1 · [ ] 2 (three failures shown, then reverted) · [ ] 3 (red then green) · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8
 **Learn:**
-- *Concepts:* package vs module, dependency pinning and lock files, linting vs type checking vs testing, CI
-- *Read first:* uv docs "Working on projects"; Ruff "Configuring Ruff"; GitHub Actions "Building and testing Python"
+- *Concepts:* package vs module, dependency pinning and lock files, linting vs type checking vs testing, strict typing, test markers, CI, line endings (CRLF vs LF)
+- *Read first:* uv docs "Working on projects"; Ruff "Configuring Ruff" (+ the `D` pydocstyle rules); GitHub Actions "Building and testing Python"
 - *Interview question:* "Why separate the API layer from business logic, and what does CI protect you from that local testing doesn't?"
-**Notes:** keep folders empty except docstrings — later stories fill them.
+**Notes:**
+- After this story merges, add "Require status checks to pass" (the CI job) to `main`'s protection — it can only be selected once the check has run once.
+- Ask Claude to explain any config line you don't understand before committing it.
 
----
+**G1 check (2026-12-08):**
+| # | Finding | Type | Status |
+|---|---|---|---|
+| F1 | Python version wasn't stated. CUDA-Q (R2) supports 3.11–3.13; 3.12 has the widest wheel coverage for torch / sentence-transformers / cudaq | fix in story | ✅ Python 3.12 (object if you prefer 3.13) |
+| F2 | "Every module has a docstring" had no automatic test — it would rot | fix in story | ✅ ruff `D` rules + AC 2 |
+| F3 | "Pinned in one place" had no test; a stale lock would slip through | fix in story | ✅ `uv sync --locked` in CI + AC 4 |
+| F4 | Makefile listed `up/down/migrate` that can't work yet → broken commands on day one | fix in story | ✅ only check/lint/fmt/typecheck/test targets now |
+| F5 | Windows editors can write CRLF line endings → noisy diffs, broken shell scripts in containers | fix in story | ✅ `.gitattributes` + AC 7 |
+| F6 | Integration tests would fail in CI before S3 provides a database | fix in story | ✅ `integration` marker, skipped by default + AC 6 |
+| F7 | Empty `migrations/ eval/ gpu/ bench/` folders aren't kept by git; they belong to later stories | fix in story | ✅ removed from S2 tree |
+| F8 | New dependencies (uv, ruff, mypy, pytest) need DECISIONS lines with licences (AGENTS §9, D1) | fix in story | ✅ rule + AC 8 |
+| F9 | mypy strictness wasn't set; strict from day one is cheaper than retrofitting | fix in story | ✅ strict on `app/` (object if you want it lighter) |
+| F10 | GitHub **secret scanning + push protection** (free on public repos) would block a pushed API key automatically | question for Vrushali | open |
+| — | Check 5 (who/when): only Vrushali pushes; CI is free for public repos (D6). Check 8 (UI): none. | — | — |
 
 ### S3 · Compose stack: api, worker, postgres+pgvector, valkey *(R0)* — ✎
 **Pre-checks:** S2 ✅. D9 (DESIGN.md API conventions) proposed — lock with this story.
