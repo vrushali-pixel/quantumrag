@@ -1,0 +1,7 @@
+# Normalise every text file to LF in the repo and in the working tree, whatever editor wrote it.
+* text=auto eol=lf
+
+# Never touch these: they are bytes, not text.
+*.pdf binary
+*.png binary
+*.jpg binary
