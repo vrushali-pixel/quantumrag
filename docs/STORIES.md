@@ -101,9 +101,9 @@ Each `app/` package gets an `__init__.py` whose docstring says what will live th
 3. A PR to `develop` shows the CI job; it goes red on a failing test and green when fixed.
 4. Changing a dependency in `pyproject.toml` without re-locking makes CI fail.
 5. `git status` after creating `.env` shows it as ignored.
-6. `make check` reports the integration placeholder as skipped; `make test-integration` runs it.
+6. `make check` deselects the integration placeholder (pytest shows it as *deselected* via `-m 'not integration'`); `make test-integration` runs it. *(Wording fixed 2026-12-08: "deselected" is pytest's actual term; no conftest hook needed.)*
 7. `git ls-files --eol` shows `i/lf` for every text file.
-8. `DECISIONS.md` has one line each for uv, ruff, mypy, pytest (licences: MIT/Apache-2.0).
+8. `DECISIONS.md` has one line each for uv, ruff, mypy, pytest with licences — *added from the chat project on `develop` (docs lane), 2026-12-08.*
 **Test checklist:** [ ] 1 · [ ] 2 (three failures shown, then reverted) · [ ] 3 (red then green) · [ ] 4 · [ ] 5 · [ ] 6 · [ ] 7 · [ ] 8
 **Learn:**
 - *Concepts:* package vs module, dependency pinning and lock files, linting vs type checking vs testing, strict typing, test markers, CI, line endings (CRLF vs LF)
