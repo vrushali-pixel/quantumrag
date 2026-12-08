@@ -57,7 +57,7 @@
 
 ---
 
-### S2 · Repo skeleton + quality tooling + CI *(R0)* — ✎ (G1 run, awaiting lock)
+### S2 · Repo skeleton + quality tooling + CI *(R0)* — 🔒 2026-12-08
 **Pre-checks:** S1 ✅ (interview answer pending — due before R0 release).
 **Goal:** an empty but correctly shaped Python project where `make check` (lint + types + tests) runs locally and in GitHub Actions on every PR.
 **Rules:**
@@ -110,6 +110,7 @@ Each `app/` package gets an `__init__.py` whose docstring says what will live th
 - *Read first:* uv docs "Working on projects"; Ruff "Configuring Ruff" (+ the `D` pydocstyle rules); GitHub Actions "Building and testing Python"
 - *Interview question:* "Why separate the API layer from business logic, and what does CI protect you from that local testing doesn't?"
 **Notes:**
+- CI plan as discussed: same `make check` locally and in CI; prove it with red→green and a stale-lock failure; CI grows per RELEASE_BOARD (integration job S3, migrations S4, eval gate R1, image build + deploy at R1 go-live).
 - After this story merges, add "Require status checks to pass" (the CI job) to `main`'s protection — it can only be selected once the check has run once.
 - Ask Claude to explain any config line you don't understand before committing it.
 
@@ -125,8 +126,10 @@ Each `app/` package gets an `__init__.py` whose docstring says what will live th
 | F7 | Empty `migrations/ eval/ gpu/ bench/` folders aren't kept by git; they belong to later stories | fix in story | ✅ removed from S2 tree |
 | F8 | New dependencies (uv, ruff, mypy, pytest) need DECISIONS lines with licences (AGENTS §9, D1) | fix in story | ✅ rule + AC 8 |
 | F9 | mypy strictness wasn't set; strict from day one is cheaper than retrofitting | fix in story | ✅ strict on `app/` (object if you want it lighter) |
-| F10 | GitHub **secret scanning + push protection** (free on public repos) would block a pushed API key automatically | question for Vrushali | open |
+| F10 | GitHub **secret scanning + push protection** (free on public repos) would block a pushed API key automatically | question for Vrushali | ✅ moved out of S2 (repo setting, not story scope) → open decision on RELEASE_BOARD |
 | — | Check 5 (who/when): only Vrushali pushes; CI is free for public repos (D6). Check 8 (UI): none. | — | — |
+
+**Locked 2026-12-08 by Vrushali.**
 
 ### S3 · Compose stack: api, worker, postgres+pgvector, valkey *(R0)* — ✎
 **Pre-checks:** S2 ✅. D9 (DESIGN.md API conventions) proposed — lock with this story.

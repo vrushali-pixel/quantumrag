@@ -3,7 +3,7 @@
 *Owner: Vrushali. Legend: ☐ not started · ✎ drafting · 🔒 locked (G1) · ▶ in progress · ✅ done (G4) · ⛔ blocked*
 
 ## Where we are
-**Phase:** Kickoff done (2026-12-08). **Now:** S1 ✅. S2 G1 check done — awaiting Vrushali's lock.
+**Phase:** Kickoff done (2026-12-08). **Now:** S2 🔒 — Vrushali builds it on branch `s2-skeleton`.
 
 ## Releases (D8: order fixed, pace dynamic)
 | # | Release | Guide | Status | Done when | Apply to |
@@ -32,6 +32,7 @@ Reopening any row needs a change request (a short note + Vrushali's approval). F
 | Topic | Owner | Blocks |
 |---|---|---|
 | D9 Design system: [`DESIGN.md`](DESIGN.md) (API conventions now, demo page rules for R1) — proposed, lock with S3 | Vrushali | S3 (API errors), R1 demo |
+| GitHub secret scanning + push protection (free; blocks pushes containing keys) — recommended yes | Vrushali | before any real secret exists (R1) |
 | D5 GPU environment as code (`gpu/`, free notebooks as runners) | Vrushali | R3 |
 | D2 NVIDIA libraries list (CUDA-Q, CUDA-QX, NeMo Guardrails, NeMo Agent Toolkit, cuVS, TensorRT-LLM, Triton, CCCL/CUTLASS) | Vrushali | R2–R4 |
 | Deployment: Oracle free VM (needs card for a refundable verification hold) or laptop demo + video | Vrushali | R1 go-live |
@@ -43,7 +44,7 @@ Full text in [`STORIES.md`](STORIES.md).
 | Story | Title | Status |
 |---|---|---|
 | S1 | Dev machine ready | ✅ 2026-12-08 (interview answer due before G5) |
-| S2 | Repo skeleton + quality tooling + CI | ✎ G1 run, awaiting lock |
+| S2 | Repo skeleton + quality tooling + CI | 🔒 2026-12-08 |
 | S3 | Compose stack: api, worker, postgres+pgvector, valkey | ✎ |
 | S4 | Schema v1 + Alembic | ✎ |
 | S5 | Job lifecycle + recovery | ✎ |
@@ -52,6 +53,9 @@ Full text in [`STORIES.md`](STORIES.md).
 
 **R0 go-live checklist:** all deferred interview answers written (S1) → fresh clone on the laptop → `make up` → `make check` green → `/health` all green with no `.env` keys → tag `v0.1`.
 **Rollback:** R0 ships nothing public; rollback = revert the merge on `develop`.
+
+## Delivery pipeline (outline — detailed and locked at R1 go-live)
+Dev (laptop) → PR: CI `make check` (+ integration S3, migrations S4, eval gate R1) → merge to `develop`: build image, publish to GitHub Container Registry, tag = commit SHA → staging (G4) → `develop → main` + tag `vX.Y.Z` (G5): **same image** promoted, no rebuild → deploy: pull image, run additive-only migrations, restart → smoke test `/health` + one real question (G6), auto-rollback to previous tag on failure. Secrets in GitHub Secrets + server `.env`; HTTPS via Caddy; nightly DB dump, keep 7. Target (Oracle free VM vs laptop demo) is an open decision.
 
 ---
 
